@@ -53,7 +53,7 @@ Ce sont des pistes, pas des instructions : des questions à vous poser, à peu p
 
 ## Architecture
 
-![Schéma du lab 1](schema-lab1.png)
+![Schéma du lab 1](schema-lab1.fr.png)
 
 Pour chaque environnement (`dev`, `prod`), un groupe de ressources contient :
 
