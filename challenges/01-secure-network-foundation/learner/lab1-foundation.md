@@ -153,7 +153,7 @@ Your work is complete when **all** of the following are true. The trainer checks
 2. **Idempotent.** After `terraform apply` on `dev`, an immediate `terraform plan` reports `No changes`.
 3. **State matches reality.** Every resource that exists in the `dev` resource group is tracked in the Terraform state. Nothing was created outside Terraform, and nothing is hidden inside another resource. The one exception is a VM's OS disk, which counts as tracked through its VM.
 4. **Naming and tags.** All names follow the conventions above, and all required tags are present on every resource that supports them. VM OS disks are excluded from the naming and tag checks.
-5. **Network is data-driven.** The `dev` virtual network has the three subnets, each with its NSG associated. Adding a subnet or a rule only requires changing the values you pass in.
+5. **Network is data-driven.** The `dev` virtual network has the three subnets, each with its NSG associated. Adding a subnet or a rule only requires changing the values you pass in. A rule added to one of these network security groups outside Terraform shows up in `terraform plan`.
 6. **Storage module.** Both storage accounts come from one module used twice, and they meet every storage requirement above.
 7. **Same code, two environments.** A `terraform plan` for `prod` succeeds with the same code, and shows the production differences: zone-redundant storage and no test machines. Nothing is applied to `prod`.
 8. **No secrets in code.** The code contains no secrets or subscription IDs, and the backend configuration is supplied from outside the code.
@@ -168,7 +168,6 @@ Your work is complete when **all** of the following are true. The trainer checks
     | `data` → `app` | TCP 22 | blocked |
     | `app` → `mgmt` | TCP 22 | blocked |
 
-11. **Drift.** The trainer changes something in your `dev` environment outside Terraform. You find the change with `terraform plan`, explain what it allows, and restore the declared setup with Terraform.
-12. **Clean destroy.** `terraform destroy` on `dev` removes the resource group and everything in it. Do this last.
+11. **Clean destroy.** `terraform destroy` on `dev` removes the resource group and everything in it. Do this last.
 
-When you have met criteria 1 to 10, tell the trainer. Keep `dev` running until the trainer has checked it and you have done the drift exercise.
+When you have met criteria 1 to 10, tell the trainer. Keep `dev` running until the trainer has checked it.

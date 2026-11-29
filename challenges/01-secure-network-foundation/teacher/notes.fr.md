@@ -60,9 +60,9 @@ l'image Ubuntu.
 
 Les autres critères se vérifient à la main ; il n'existe pas encore de script pour eux.
 
-### Exercice de dérive (critère 11)
+### Règles ajoutées en dehors de Terraform (critère 5)
 
-Faites-le après le test de connectivité. Ajoutez une règle qui permet à `mgmt` d'atteindre `data` :
+Vérification facultative, à la fin du travail du participant et après le test de connectivité. Ajoutez une règle qui permet à `mgmt` d'atteindre `data` :
 
 ```bash
 az network vnet subnet show -g rg-snf-dev-<suffix> --vnet-name vnet-snf-dev-<suffix> -n snet-mgmt --query addressPrefix -o tsv
@@ -72,16 +72,18 @@ az network vnet subnet show -g rg-snf-dev-<suffix> --vnet-name vnet-snf-dev-<suf
 az network nsg rule create -g rg-snf-dev-<suffix> --nsg-name nsg-data-snf-dev-<suffix> -n TempAllowMgmt --priority 200 --direction Inbound --access Allow --protocol '*' --source-address-prefixes <mgmt-prefix> --destination-port-ranges '*'
 ```
 
-Dites seulement au participant que quelque chose a changé. Résultat attendu :
+Lancez ensuite `terraform plan` avec le code du participant et les valeurs de `dev`. Résultat attendu : il propose une
+modification du NSG `data` qui supprime la nouvelle règle. Lancez `terraform apply` pour la supprimer, puis vérifiez que `plan`
+affiche `No changes`.
 
-1. `terraform plan` propose une modification du NSG `data` qui supprime la nouvelle règle.
-2. Le participant explique que la règle ouvrait `data` à `mgmt`.
-3. Après `terraform apply`, `plan` affiche `No changes` et les tests de connectivité réussissent à nouveau.
+**Pourquoi c'est important.** Dans la solution de référence, les règles sont déclarées à l'intérieur de la ressource NSG :
+Terraform gère donc l'ensemble des règles personnalisées. Avec des ressources `azurerm_network_security_rule` séparées, `plan` ne
+devrait **pas** signaler la règle ajoutée, ce qui ne remplit pas le critère. Si `plan` n'affiche rien, supprimez la règle à la
+main :
 
-**Ce que l'exercice enseigne.** Dans la solution de référence, les règles sont déclarées à l'intérieur de la ressource NSG :
-Terraform gère donc l'ensemble des règles personnalisées. Un participant qui utilise des ressources
-`azurerm_network_security_rule` séparées devrait constater que `plan` ne signale **pas** la règle ajoutée, ce qui ne respecte pas
-l'exigence. C'est un bon sujet de discussion.
+```bash
+az network nsg rule delete -g rg-snf-dev-<suffix> --nsg-name nsg-data-snf-dev-<suffix> -n TempAllowMgmt
+```
 
 **Limite connue de la solution de référence.** Si vous retirez des valeurs la *dernière* règle d'un NSG, Terraform risque de la
 laisser dans Azure, car une liste vide de blocs de règles est considérée comme « non gérée ». Chaque NSG du lab conserve au moins

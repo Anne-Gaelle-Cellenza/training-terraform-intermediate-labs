@@ -55,9 +55,9 @@ on the `mgmt` VM, so the blocked result `app` to `mgmt` relies on the default Ub
 
 The other criteria are checked by hand; there is no script for them yet.
 
-### Drift exercise (criterion 11)
+### Rules added outside Terraform (criterion 5)
 
-Run it after the connectivity check. Add a rule that lets `mgmt` reach `data`:
+An optional check for the end of the learner's work, after the connectivity check. Add a rule that lets `mgmt` reach `data`:
 
 ```bash
 az network vnet subnet show -g rg-snf-dev-<suffix> --vnet-name vnet-snf-dev-<suffix> -n snet-mgmt --query addressPrefix -o tsv
@@ -67,15 +67,16 @@ az network vnet subnet show -g rg-snf-dev-<suffix> --vnet-name vnet-snf-dev-<suf
 az network nsg rule create -g rg-snf-dev-<suffix> --nsg-name nsg-data-snf-dev-<suffix> -n TempAllowMgmt --priority 200 --direction Inbound --access Allow --protocol '*' --source-address-prefixes <mgmt-prefix> --destination-port-ranges '*'
 ```
 
-Tell the learner only that something changed. Expected:
+Then run `terraform plan` with the learner's code and `dev` values. Expected: it proposes a change to the `data` NSG that removes
+the new rule. Run `terraform apply` to remove it, then check that `plan` reports `No changes`.
 
-1. `terraform plan` proposes a change to the `data` NSG that removes the new rule.
-2. The learner explains that the rule opened `data` to `mgmt`.
-3. After `terraform apply`, `plan` reports `No changes` and the connectivity tests pass again.
+**Why it matters.** In the reference solution, the rules are declared inside the NSG resource, so Terraform manages the whole
+list of custom rules. With separate `azurerm_network_security_rule` resources, `plan` should **not** report the extra rule, which
+does not meet the criterion. If `plan` shows nothing, remove the rule by hand:
 
-**What this teaches.** In the reference solution, the rules are declared inside the NSG resource, so Terraform manages the whole
-list of custom rules. A learner who uses separate `azurerm_network_security_rule` resources should find that `plan` does **not**
-report the extra rule, which breaks the requirement. That is a useful discussion.
+```bash
+az network nsg rule delete -g rg-snf-dev-<suffix> --nsg-name nsg-data-snf-dev-<suffix> -n TempAllowMgmt
+```
 
 **Known limit of the reference solution.** If you remove the *last* rule of an NSG from the values, Terraform may leave the rule in
 Azure, because an empty list of rule blocks is treated as "not managed". Every NSG in the lab keeps at least one rule.

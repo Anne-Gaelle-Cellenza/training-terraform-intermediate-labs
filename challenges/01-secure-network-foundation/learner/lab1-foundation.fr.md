@@ -154,7 +154,7 @@ Votre travail est terminé lorsque **tous** les points suivants sont vrais. Le f
 2. **Idempotence.** Après un `terraform apply` sur `dev`, un `terraform plan` lancé immédiatement affiche `No changes`.
 3. **Le state correspond à la réalité.** Chaque ressource présente dans le groupe de ressources `dev` est suivie dans le state Terraform. Rien n'a été créé en dehors de Terraform, et rien n'est caché à l'intérieur d'une autre ressource. La seule exception est le disque système d'une VM, considéré comme suivi par l'intermédiaire de sa VM.
 4. **Noms et tags.** Tous les noms respectent les conventions ci-dessus, et tous les tags requis sont présents sur toutes les ressources qui les prennent en charge. Les disques système des VM sont exclus du contrôle des noms et des tags.
-5. **Réseau piloté par les données.** Le réseau virtuel `dev` contient les trois sous-réseaux, chacun associé à son NSG. Ajouter un sous-réseau ou une règle demande seulement de modifier les valeurs fournies en entrée.
+5. **Réseau piloté par les données.** Le réseau virtuel `dev` contient les trois sous-réseaux, chacun associé à son NSG. Ajouter un sous-réseau ou une règle demande seulement de modifier les valeurs fournies en entrée. Une règle ajoutée en dehors de Terraform à l'un de ces groupes de sécurité réseau apparaît dans `terraform plan`.
 6. **Module de stockage.** Les deux comptes de stockage proviennent d'un même module utilisé deux fois, et respectent toutes les exigences de stockage ci-dessus.
 7. **Même code, deux environnements.** Un `terraform plan` pour `prod` réussit avec le même code et montre les différences propres à la production : stockage redondant entre zones et aucune machine de test. Rien n'est appliqué sur `prod`.
 8. **Aucun secret dans le code.** Le code ne contient ni secret ni ID d'abonnement, et la configuration du backend est fournie depuis l'extérieur du code.
@@ -169,7 +169,6 @@ Votre travail est terminé lorsque **tous** les points suivants sont vrais. Le f
     | `data` → `app` | TCP 22 | bloqué |
     | `app` → `mgmt` | TCP 22 | bloqué |
 
-11. **Dérive (drift).** Le formateur modifie quelque chose dans votre environnement `dev` en dehors de Terraform. Vous trouvez la modification avec `terraform plan`, vous expliquez ce qu'elle autorise, puis vous rétablissez la configuration déclarée avec Terraform.
-12. **Destruction propre.** `terraform destroy` sur `dev` supprime le groupe de ressources et tout son contenu. Faites-le en dernier.
+11. **Destruction propre.** `terraform destroy` sur `dev` supprime le groupe de ressources et tout son contenu. Faites-le en dernier.
 
-Lorsque les critères 1 à 10 sont remplis, prévenez le formateur. Laissez `dev` en place jusqu'à ce qu'il ait vérifié votre travail et que vous ayez fait l'exercice de dérive.
+Lorsque les critères 1 à 10 sont remplis, prévenez le formateur. Laissez `dev` en place jusqu'à ce qu'il ait vérifié votre travail.
