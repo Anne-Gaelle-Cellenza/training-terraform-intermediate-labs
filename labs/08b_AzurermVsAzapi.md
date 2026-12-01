@@ -7,10 +7,10 @@ Next we switch to a new provider named **azapi** which allows us to make API cal
 
 Short notes on _azurerm_ versus _azapi_:
 
-- **azurerm** exposes each Azure resource as a typed Terraform resource, easily maintainable and documented. Each resource is built on a specific version of the Azure REST API. A property or a resource that Azure supports does not exist in Terraform until someone adds it to the provider and a new version is released.
+- **azurerm** exposes each Azure resource as a typed Terraform resource, easily maintainable and documented. A property or a resource that Azure supports does not exist in Terraform until someone adds it to the provider and a new version is released. Each resource is built on a specific version of the Azure REST API.  
 - **azapi** is a thin layer over the Azure Resource Manager (ARM) REST API. You give it a resource type, an API version and a JSON-like `body`. Any resource type and API version that Azure supports can be used the day it is published.
 
-To make the difference visible, this lab **pins azurerm to a dedicated version (`~> 4.0.0`)** and next tries to use new features that were added to azurerm later on. These new features, out of reach for azurerm, will be deployed using the **azapi** provider.  
+To make the difference visible, this lab **pins _azurerm_ to a dedicated version (`~> 4.0.0`)** and next tries to use new features that were added to azurerm later on. These new features, out of reach for azurerm, will be deployed using the **azapi** provider.  
 
 > Note: Drift detection is compared in depth in lab _08c_.
 
@@ -82,8 +82,8 @@ In the _configuration/dev_ folder, update the `backend.hcl` file as:
 ```hcl
   resource_group_name  = "the_name_of_your_main_resource_group"
   storage_account_name = "the_name_of_the_storage_account_you_just_created"
-  container_name      = "tfstate"
-  key                 = "dynamicappservice.tfstate"
+  container_name       = "tfstate"
+  key                  = "dynamicappservice.tfstate"
 ```
 
 > Define your backend using the Storage Account you created few minutes ago.
@@ -98,7 +98,7 @@ resource_group_name = "the_name_of_your_main_resource_group"
 
 #### Providers
 
-We will be using in this lab two providers, azurerm and azapi, declared in the terraform block.  
+We will be using in this lab two providers, **azurerm** and **azapi**, declared in the terraform block.  
 
 Replace the content of `src/version.tf` with:
 
@@ -122,7 +122,8 @@ terraform {
 ```
 
 > azurerm provider version
-> `~> 4.0.0` means: any 4.0.x version, and nothing from 4.1 onwards. This is the deliberate limitation of the lab.
+> `~> 4.0.0` means: any 4.0.x version, and nothing from 4.1 onwards.  
+> This is the deliberate limitation of the lab.
 
 Add a new provider block in `provider.tf` and udpate the `features` block of the azurerm provider:
 
@@ -142,7 +143,7 @@ provider "azapi" {
 > The azapi provider block is **not required** if using default settings.  
 > If no provider block is specified azapi will pick the subscription and tenant from the azurerm provider configuration (e.g. the `ARM_SUBSCRIPTION_ID` environment variable and Azure CLI login).  
 >
-> The `delete_nested_items_during_deletion` field controls whether deleting any `azurerm_resource_group_template_deployment` resource will automatically attempt to delete resources deployed by the ARM Template. By setting it to `false` we do not force ARM resources deletion when destroying the `azurerm_resource_group_template_deployment` resource (See observation in Exercise 7 below).
+> For the azurerm provider, the `delete_nested_items_during_deletion` field controls whether deleting any resource typed `azurerm_resource_group_template_deployment` will automatically attempt to delete resources deployed by the ARM Template. By setting it to `false` we do not force ARM resources deletion when destroying the `azurerm_resource_group_template_deployment` resource (See observation in Exercise 7 below about resources deletion).
 
 #### Locals
 
@@ -190,7 +191,7 @@ terraform version
 
 ### Exercise 2: Create a Virtual Network using an ARM template
 
-Create `src/arm_deployment.tf` file to deploy a VNet using an ARM Template and the name defined above:
+Create `src/arm_deployment.tf` file to deploy a VNet using an ARM Template and the name defined above (we use the `azurerm_resource_group_template_deployment`resource):
 
 ```hcl
 resource "azurerm_resource_group_template_deployment" "example" {
@@ -238,12 +239,19 @@ resource "azurerm_resource_group_template_deployment" "example" {
     }
 }
 TEMPLATE
+
+  // NOTE: whilst we show an inline template here, we recommend
+  // sourcing this from a file for readability/editor support
 }
 
 output "arm_example_output" {
   value = jsondecode(azurerm_resource_group_template_deployment.example.output_content).exampleOutput.value
 }
 ```
+
+> Observe how the resource is written:  
+> we use a heredoc notation to produce a multi-lines string, using the TEMPLATE keyword as delimiter.
+> We also added an output to the Terraform code, to display the output of the JSON data.
 
 Run the following command to deploy the VNET (you can verify the resoruce creation using the Azure portal):
 
@@ -264,13 +272,13 @@ az network vnet show --resource-group "the_name_of_your_lab_resource_group" --na
 Azure now supports a `privateEndpointVNetPolicies` property for Virtual Networks. It enables network policies for private endpoints at the VNet level.  
 This new property was added to azurerm provider **starting version 4.15.0** and is named `private_endpoint_vnet_policies` (pull request [#27830](https://github.com/hashicorp/terraform-provider-azurerm/issues/27830), merged 8 January 2025).
 
-Let's try to configure our Virtual Network with this new property.  
+Let's try to create a new Virtual Network with **azurerm** provider with this new property.  
 
 Create `src/limit_property.tf` file with:
 
 ```hcl
 resource "azurerm_virtual_network" "limit" {
-  name                = var.vnet_name_limit
+  name                = local.vnet_name_limit
   location            = var.location
   resource_group_name = data.azurerm_resource_group.self.name
   address_space       = ["10.2.0.0/16"]
@@ -285,7 +293,7 @@ Validate this configuration with:
 terraform validate
 ```
 
-You should get an error as (with azurerm 4.0.1):
+As we are using azurerm 4.0.1, you should get an error as:
 
 ```text
 Error: Unsupported argument
@@ -299,7 +307,8 @@ An argument named "private_endpoint_vnet_policies" is not expected here.
 > **Questions:**
 >
 > - The feature exists in Azure. Why can Terraform not use it?
-> - Compare the azurerm documentation of the 4.0.x version with the latest one for `azurerm_virtual_network`.
+> - Compare the azurerm documentation of the 4.0.x version with the latest one for `azurerm_virtual_network`. Get doc at <https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/virtual_network>  
+> ![azurerm_virtual_network](../Img/lab8b-001.png)
 > - Terraform and azurerm are updated frequently. Is a frequent release cycle the same thing as being up to date with the Azure API?
 
 **Delete `limit_property.tf`** before continuing, otherwise `validate`, `plan` and `apply` keep failing.
@@ -313,7 +322,7 @@ Update the template in `arm_deployment.tf`: set the `apiVersion` of the VNet to 
 
 ```json
 "apiVersion": "2024-03-01",
-[...]
+(...)
             "properties": {
                 "addressSpace": {
                     "addressPrefixes": [
@@ -322,7 +331,7 @@ Update the template in `arm_deployment.tf`: set the `apiVersion` of the VNet to 
                 },
                 "privateEndpointVNetPolicies": "Basic"
             }
-[...]
+(...)
 ```
 
 Run the following command to update the resource:
@@ -373,7 +382,7 @@ output "azapi_vnet_id" {
 
 > Notice:
 >
-> - the `type` value which is the ARM resource type, adding the API version after `@` sign,
+> - the `type` value which is the ARM resource type, adding the API version after the `@` sign,
 > - the **2024-03-01** API version which is the oldest one from which the new property is available,
 > - the `parent_id` value that refers to the Resource ID of the scope for the API call. For a resource in a Resource Group, it is the ID of the Resource Group,
 > - the `body` contents which is the same JSON that you would send to the REST API, written as an HCL object.
@@ -500,7 +509,7 @@ Then add `schema_validation_enabled = false` to the resource block and run the p
 First, check what destroying the ARM template deployment really removes. Destroy only that resource:
 
 ```bash
-terraform destroy -target=azurerm_resource_group_template_deployment.example -var-file="..\configuration\dev\dev.tfvars"
+terraform destroy -target="azurerm_resource_group_template_deployment.example" -var-file="..\configuration\dev\dev.tfvars"
 az network vnet list --resource-group "the_name_of_your_lab_resource_group" --query "[].name" -o tsv
 ```
 
