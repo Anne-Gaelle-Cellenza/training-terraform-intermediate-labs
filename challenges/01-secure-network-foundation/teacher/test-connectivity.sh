@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Tests the Lab 1 network rules from the lab's own VMs. It creates and changes no Azure resources;
-# it only runs probe commands inside the VMs through Azure Run Command.
+# This script tests the Lab 1 network rules from the lab's own VMs. 
+# It creates and changes no Azure resources.
+# It only runs probe commands (tcp or ping) inside the VMs through Azure Run Command (az vm run-command invoke).
+# The script echoes RESULT=open or RESULT=blocked.
+# If no result comes back, the check counts as a failure ("no result"), not as blocked. 
 #
-# Usage: bash test-connectivity.sh <suffix> [environment]     environment defaults to dev
+# Usage: bash test-connectivity.sh <suffix> [environment]     
+# Environment defaults to dev
 #
 # TCP tests use port 22 because the SSH server already listens on every VM.
+#
+
 set -euo pipefail
 
 SUFFIX="${1:-}"
@@ -26,7 +32,19 @@ APP_IP="$(private_ip app)"
 DATA_IP="$(private_ip data)"
 MGMT_IP="$(private_ip mgmt)"
 
+# Usage: 
 # check <tcp|ping> <source role> <target role> <target ip> <open|blocked>
+# 
+# Details:
+# - TCP (using netcat as 'nc -z -w 5 $ip 22') opens a TCP connection to port 22 (SSH port) on target $ip.
+#   We expect TCP to be blocked if SSH is not allowed, and open if SSH is allowed.
+#   We check the app VM can't reach SSH on the target (lab expectation).
+# - Ping (ping -c 3 -W 2 $ip) sends ICMP echo requests ("are you there?" messages) to target $ip.
+#   We test here whether the NSG allows ICMP, which is a separate rule from TCP/22.
+#   A rule can allow SSH and still drop ping, or the reverse.
+#   Ping can also fail for reasons unrelated to the rules, such as the target being down or ICMP being blocked by the OS, 
+#   so a "blocked" ping result is less specific than a "blocked" TCP result.
+
 check() {
   local type="$1" source="$2" target="$3" ip="$4" expected="$5" probe message actual
 
