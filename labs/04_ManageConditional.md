@@ -107,7 +107,7 @@ Define the key vault values in `dev.tfvars` file:
 
 ```hcl
 Kv = {
-  KvLocation = "eastus"
+  KvLocation = "francecentral"
   KvName     = "<a_unique_key_vault_name>"  # <-- set a unique KV name (use your trigram)
   KvRgName   = "<your_resource_group_name>" # <-- set you RG name
 }
@@ -121,20 +121,20 @@ We will be targeting here a deployment to what we used to call the *main* subscr
 
 #### Resources
 
-Reference the resource group to use (in *feature* subscription) and add the Virtual Network `resource` block in `main.tf` file:
+Reference the resource group to use (in *main* subscription) and add the Key Vault `resource` block in `main.tf` file:
 
 ```hcl
-data "azurerm_resource_group" "feature_rg" {
-  name = var.feature_rg
+data "azurerm_resource_group" "self" {
+  name = var.resource_group_name
 }
 
 resource "azurerm_key_vault" "Kv" {
-  name                      = var.Kv.KvName
-  resource_group_name       = var.Kv.KvRgName
-  location                  = var.Kv.KvLocation
-  sku_name                  = "standard"
-  tenant_id                 = data.azurerm_client_config.currentclientconfig.tenant_id
-  enable_rbac_authorization = var.Kv.KvEnableRbac
+  name                       = var.Kv.KvName
+  resource_group_name        = var.Kv.KvRgName
+  location                   = var.Kv.KvLocation
+  sku_name                   = "standard"
+  tenant_id                  = data.azurerm_client_config.currentclientconfig.tenant_id
+  rbac_authorization_enabled = var.Kv.KvEnableRbac
   network_acls {
     bypass         = var.Kv.KvNAclBypassConfig
     default_action = local.KvNAclDefaultAction
@@ -187,7 +187,8 @@ terraform apply -var-file="..\configuration\dev\dev.tfvars" -auto-approve
 ```
 
 > Check in the Azure Portal the created Key Vault and its network configuration.  
-> Network is not restricted, because result for `KvNAclDefaultAction = var.Kv.IsKvPublic ? "Allow" : "Deny"` without a `IsKvPublic` attribute specifically defined for the variable results into `Allow` (default value for `IsKvPublic` is *true*).
+> Why is the network not restricted?
+> Observe the value of the `KvNAclDefaultAction` in `locals.tf` built based on `IsKvPublic` attribute and the value of this latter.
 
 ![illustration1](../Img/lab4-001.png)
 
@@ -197,7 +198,7 @@ In `dev.tfvars`, add the following line to change the value of `Kv.IsKvPublic`:
 
 ```hcl
 Kv = {
-    KvLocation = "eastus"
+    KvLocation = "francecentral"
     KvName     = "<a_unique_key_vault_name>"  # <-- set a unique KV name (use your trigram)
     KvRgName   = "<your_resource_group_name>" # <-- set you RG name
     IsKvPublic = false
@@ -225,17 +226,23 @@ Terraform will perform the following actions:
 Plan: 0 to add, 1 to change, 0 to destroy.
 ```
 
+The input condition used to build `KvNAclDefaultAction` changed leading to `default_action` property update.  
 Apply the change and check the resource again frm Azure portal:
 
-![illustration2](../Img/002.png)
+![illustration2](../Img/lab4-002.png)
 
 ### Exercise 3: Use conditional to enable/disable a resource based on condition
 
-A key vault can be used with rbac or with access policy. In the first casae, sepcific Azure rbac roles need to be assigned to the users so that they can access the elments in the key vault. In the second case, access policies have to be defined on the key vault to give access to users on the differents object types.
+A key vault can be used with RBAC or with access policy.
+
+- In the first case, sepcific Azure rbac roles need to be assigned to the users so that they can access the elments in the key vault.
+- In the second case, access policies have to be defined on the key vault to give access to users on the differents object types.
+
+Let's complete our Terraform code and define the Key Vault data plane permission model!
 
 #### Variable set
 
-In the main file, add the following configuration:
+In the main file, add the following configuration to define a model based on access policy:
 
 ```hcl
 resource "azurerm_key_vault_access_policy" "KvAccessPolicy" {
@@ -255,22 +262,33 @@ resource "azurerm_key_vault_access_policy" "KvAccessPolicy" {
 }
 ```
 
+> We are using here the `count` meta-argument to enable or disable the creation of the resource depending on an input value true/false.  
+
 #### Deploy
 
 Run a plan and observe the proposed changes.  
 
-Next, update the `Kv.KvEnableRbac` value to `false` and the `Kv.IsKvPublic` to `true` in `dev.tfvars`.  
-Re-run terraform plan and apply.  
+> Does the plan propose changes to the Azure resources?
+> Why not?
+> Why does addition of a newly resource block `azurerm_key_vault_access_policy` in Terraform code not lead to a resource creation?
+
+We now want to update the data plane permission model for the KeyVault and deploy the `azurerm_key_vault_access_policy` access policy resource.  
+Set the right value to `Kv.KvEnableRbac` and run again terraform plan and apply.  
+
+**BEWARE**
+Running this step requires the user to have `Microsoft.Authorization/roleAssignments/write` permission on the Key Vault, which is part of **Owner**, **User Access Administrator** or **Role Based Access Control Administrator** roles.  
+> Request one of these roles from the trainer before proceeding!  
+
 Check the Key vault from the Azure portal:
 
-![illustration3](../Img/003.png)
+![illustration3](../Img/lab4-003.png)
 
-![illustration4](../Img/004.png)
+![illustration4](../Img/lab4-004.png)
 
 #### Remove resources
 
 Remove the resources using the command
 
-```powershell
+```bash
 terraform destroy -var-file="..\configuration\dev\dev.tfvars" -auto-approve
 ```

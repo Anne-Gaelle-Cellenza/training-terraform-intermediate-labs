@@ -449,7 +449,8 @@ Using the Azure Portal, create a Storage Account
 
 > The Storage Account name and location should match the module configuration
 
-Get the resource ID (you can find it in the Storage Endpoints tab)
+Get the resource ID (browse to Azure portal > storage account > Settings > Endpoints)
+![](../Img/lab7-001.png)
 
 In the **main.tf** file of the root module, add the following content
 
