@@ -1,5 +1,0 @@
-# Copy to configuration/<env>/backend.hcl and fill in the values printed by the setup script.
-resource_group_name  = "rg-<prefix>-tfstate"
-storage_account_name = "<state-storage-account>"
-container_name       = "tfstate"
-key                  = "<suffix>-<env>.tfstate"

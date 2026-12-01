@@ -1,7 +1,0 @@
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfplan
-
-# Real backend values stay local; commit only the example file.
-configuration/*/backend.hcl
