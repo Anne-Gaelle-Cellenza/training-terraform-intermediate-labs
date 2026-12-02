@@ -8,6 +8,11 @@
   - [The architecture](#the-architecture)
   - [Conventions](#conventions)
   - [Requirements](#requirements)
+    - [Environments](#environments)
+    - [Network](#network)
+    - [Storage](#storage)
+    - [Test machines (last step)](#test-machines-last-step)
+    - [Outputs](#outputs)
   - [Acceptance criteria](#acceptance-criteria)
 
 Suggested time: 2 to 2.5 hours.
@@ -19,7 +24,7 @@ network, and storage for data and logs. They want the same code to build a **dev
 Terraform to be the only way anything is created, so the code and the real infrastructure never disagree. Before accepting the work,
 they want proof that the network rules behave as intended.
 
-You are the engineer. Build it.
+You are the engineer. Build that secure network foundation.
 
 ## Rules
 
@@ -44,11 +49,11 @@ These are guidelines, not instructions: questions to ask yourself, in roughly th
 
 ## What the trainer gives you
 
-- Backend values for the shared state storage (resource group, storage account and container).
-- Your **suffix** (2 to 4 lowercase letters, for example your initials). It keeps your resources apart from the other learners' ones.
+- A first resource group on which you have the `Contributor` role and `Storage Blob Data Contributor`. This resource group holds the storage account and container for the backend (warning: the same storage account and container are shared by all participants in the lab, so make your file names distinct...).
+- A second resource group `rg-snf-<env>-<suffix>` on which you have the `Contributor` role. This resource group holds the resources to create for the lab (secure network foundation).
+- Your **suffix** (2 to 4 lowercase letters, for example your initials). It distinguishes your resources from those of the other participants.
 - The location to use.
 - The VM size to use.
-- Contributor access on the subscription and access to the state storage.
 
 ## The architecture
 
@@ -130,7 +135,7 @@ Do this once the rest of the infrastructure works. The machines are there to pro
 - All three use the size the trainer gives you.
 - No public IP addresses.
 - No password or private key written in the code or the values files.
-- Which subnets get a machine is **data**: `prod` gets no test machines, and adding a subnet must not force you to add a machine.
+- Which subnets get a machine is **input data**: `prod` gets no test machines, and adding a subnet must not force you to add a machine.
 
 To test from inside a machine, you can use `az vm run-command invoke`. Use it only to run connectivity checks, not to configure the machine.
 

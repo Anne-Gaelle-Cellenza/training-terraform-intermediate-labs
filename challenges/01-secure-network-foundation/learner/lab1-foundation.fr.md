@@ -8,6 +8,11 @@
   - [Architecture](#architecture)
   - [Conventions](#conventions)
   - [Exigences](#exigences)
+    - [Environnements](#environnements)
+    - [Réseau](#réseau)
+    - [Stockage](#stockage)
+    - [Machines de test (dernière étape)](#machines-de-test-dernière-étape)
+    - [Outputs](#outputs)
   - [Critères de validation](#critères-de-validation)
 
 Durée conseillée : 2 h à 2 h 30.
@@ -20,7 +25,7 @@ réseau segmenté et du stockage pour les données et les journaux. Il veut que 
 l'infrastructure réelle ne divergent jamais. Avant de valider le travail, il veut la preuve que les règles réseau se comportent comme
 prévu.
 
-Vous êtes l'ingénieur en charge. À vous de le construire.
+Vous êtes l'ingénieur en charge. À vous de construire ce socle réseau sécurisé.
 
 ## Règles
 
@@ -45,11 +50,11 @@ Ce sont des pistes, pas des instructions : des questions à vous poser, à peu p
 
 ## Ce que le formateur vous fournit
 
-- Les valeurs du backend pour le stockage partagé du state (groupe de ressources, compte de stockage et conteneur).
+- Un premier groupe de ressources sur lequel vous êtes contributeurs (`Contributor`) ainsi que `Storage Blob Data Contributor` ; ce groupe de ressources portera le compte de stockage et containeur pour le backend (attention ! le même compte de stockage + containeur est partagé par tous les participants du lab ! songez à différentier le nom de vos fichiers...).
+- Un deuxième groupe de resources `rg-snf-<env>-<suffix>` sur lequel vous êtes contributeurs (`Contributor`) ; ce groupe de ressources portera les ressources à créer pour le lab (socle réseau sécurisé).
 - Votre **suffixe** (2 à 4 lettres minuscules, par exemple vos initiales). Il distingue vos ressources de celles des autres participants.
 - La région à utiliser.
 - La taille de VM à utiliser.
-- Un accès Contributeur (`Contributor`) sur l'abonnement et un accès au stockage du state.
 
 ## Architecture
 
@@ -131,7 +136,7 @@ Faites cette étape une fois que le reste de l'infrastructure fonctionne. Ces ma
 - Les trois utilisent la taille fournie par le formateur.
 - Aucune adresse IP publique.
 - Aucun mot de passe ni aucune clé privée écrits dans le code ou dans les fichiers de valeurs.
-- La liste des sous-réseaux qui reçoivent une machine est une **donnée** : `prod` n'a aucune machine de test, et ajouter un sous-réseau ne doit pas obliger à ajouter une machine.
+- La liste des sous-réseaux qui reçoivent une machine est une **donnée d'entrée** : `prod` n'a aucune machine de test, et ajouter un sous-réseau ne doit pas obliger à ajouter une machine.
 
 Pour tester depuis une machine, vous pouvez utiliser `az vm run-command invoke`. Utilisez cette commande uniquement pour des tests de connectivité, pas pour configurer la machine.
 
