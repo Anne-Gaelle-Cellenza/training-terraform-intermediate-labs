@@ -49,11 +49,13 @@ These are guidelines, not instructions: questions to ask yourself, in roughly th
 
 ## What the trainer gives you
 
-- A first resource group on which you have the `Contributor` role and `Storage Blob Data Contributor`. This resource group holds the storage account and container for the backend (warning: the same storage account and container are shared by all participants in the lab, so make your file names distinct...).
-- A second resource group `rg-snf-<env>-<suffix>` on which you have the `Contributor` role. This resource group holds the resources to create for the lab (secure network foundation).
-- Your **suffix** (2 to 4 lowercase letters, for example your initials). It distinguishes your resources from those of the other participants.
+- A first resource group on which you have the `Contributor` role and `Storage Blob Data Contributor`. This resource group holds the storage account and container for the backend (**warning**! The same storage account and container are shared by all participants in the lab! Make your personal state file names distinct, for example by adding your initials/three-letter code...).
+- A second resource group `rg-snf-<env>-<suffix>` on which you have the `Contributor` role. This resource group holds the resources you will create for the lab (secure network foundation).
+- Your **suffix** (2 to 4 lowercase letters, for example your initials or three-letter code). It distinguishes your resources from those of the other participants.
 - The location to use.
 - The VM size to use.
+
+No deployment to **prod** is planned. If that changes, the trainer will provide a suitable resource group for the deployment!
 
 ## The architecture
 
@@ -61,12 +63,13 @@ These are guidelines, not instructions: questions to ask yourself, in roughly th
 
 For each environment (`dev`, `prod`), one resource group contains:
 
-- a virtual network with three subnets, each protected by a network security group;
-- two storage accounts, `data` and `logs`.
+- a virtual network with three subnets, each protected by a network security group defining the allowed flows between subnets;
+- two storage accounts, `data` and `logs`, that will hold the customer data to store.
 
-As the last step, `dev` also gets one small Linux test machine in each subnet.
+This matches the secure network architecture we want to build.  
+In addition, and to test the infrastructure, the `dev` environment gets one Linux test machine in each subnet. These machines are used during the test phases to send traffic from one subnet to another and check that allowed and forbidden access behaves as expected.
 
-Terraform state is stored remotely in the shared state storage.
+Terraform state is stored remotely, in the shared storage account provided for this purpose.
 
 ## Conventions
 

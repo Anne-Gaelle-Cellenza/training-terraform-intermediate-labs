@@ -50,11 +50,13 @@ Ce sont des pistes, pas des instructions : des questions à vous poser, à peu p
 
 ## Ce que le formateur vous fournit
 
-- Un premier groupe de ressources sur lequel vous êtes contributeurs (`Contributor`) ainsi que `Storage Blob Data Contributor` ; ce groupe de ressources portera le compte de stockage et containeur pour le backend (attention ! le même compte de stockage + containeur est partagé par tous les participants du lab ! songez à différentier le nom de vos fichiers...).
-- Un deuxième groupe de resources `rg-snf-<env>-<suffix>` sur lequel vous êtes contributeurs (`Contributor`) ; ce groupe de ressources portera les ressources à créer pour le lab (socle réseau sécurisé).
-- Votre **suffixe** (2 à 4 lettres minuscules, par exemple vos initiales). Il distingue vos ressources de celles des autres participants.
+- Un premier groupe de ressources sur lequel vous êtes contributeurs (`Contributor`) ainsi que `Storage Blob Data Contributor` ; ce groupe de ressources portera le compte de stockage et containeur pour le backend (**attention** ! Le même compte de stockage + containeur est partagé par tous les participants du lab ! Songez à différentier le nom de vos fichiers d'état _personnel_ par exemple en ajoutant le trigramme/suffixe vous correspondant...).
+- Un deuxième groupe de resources `rg-snf-<env>-<suffix>` sur lequel vous êtes contributeurs (`Contributor`) ; ce groupe de ressources portera les ressources quevous serez amenés à créer pour le lab (socle réseau sécurisé).
+- Votre **suffixe** (2 à 4 lettres minuscules, par exemple vos initiales/trigramme). Il distingue vos ressources de celles des autres participants.
 - La région à utiliser.
 - La taille de VM à utiliser.
+
+Il n'y aura, a priori, pas de déploiment en **prod**. Si cela devait changer, le formateur vous fournira un groupe de ressources adéquat pour le déploiement !
 
 ## Architecture
 
@@ -62,12 +64,13 @@ Ce sont des pistes, pas des instructions : des questions à vous poser, à peu p
 
 Pour chaque environnement (`dev`, `prod`), un groupe de ressources contient :
 
-- un réseau virtuel avec trois sous-réseaux, chacun protégé par un groupe de sécurité réseau (NSG) ;
-- deux comptes de stockage, `data` et `logs`.
+- un réseau virtuel avec trois sous-réseaux, chacun protégé par un groupe de sécurité réseau (NSG) définissant les flux autorisés entre chaque sous-réseau ;
+- deux comptes de stockage, `data` et `logs` qui porteront les données clients à stocker.
 
-En dernière étape, `dev` reçoit en plus une petite machine de test Linux dans chaque sous-réseau.
+Ceci correspond à l'architecture réseau sécurisée que l'on souhaite mettre en place.  
+De manière additionnelle, et dans un but de test de l'infra mise en place, l'environnement de `dev` reçoit une machine de test Linux dans chaque sous-réseau. Ces machines seront mises à contribution lors des phases de tests, pour envoyer des flux d'un sous-réseau à un autre et vérifier les accès autorisés / interdits.  
 
-Le state Terraform est stocké à distance, dans le stockage partagé prévu à cet effet.
+Le state Terraform est stocké à distance, dans le compte de stockage partagé prévu à cet effet.
 
 ## Conventions
 
